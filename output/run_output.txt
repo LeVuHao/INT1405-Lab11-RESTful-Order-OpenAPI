@@ -17,7 +17,7 @@
 [HTTP POST /api/v1/orders/102/pay] -> 200 OK | JWT Validated | State Updated to PAID.
 [HTTP DELETE /api/v1/orders/102] -> 409 Conflict | Cannot delete paid order.
 ================================================================================
->>> [PASS] SLIDE 39 SAMPLE TRACE VERIFIED WITH 100% ACCURACY!
+>>> [PASS] SLIDE 39 TRACE CHECK PASSED
 ================================================================================
 
 >>> [Test 3] Testing Resource Creation (201 Created) & Updates...
@@ -37,5 +37,5 @@
     [PASS] Invalid state transition rejected with 400 Bad Request.
 
 ================================================================================
-  ALL VERIFICATION TESTS COMPLETED SUCCESSFULLY (100% PASS RATE)!
+  ALL VERIFICATION TESTS PASSED
 ================================================================================

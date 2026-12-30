@@ -35,13 +35,7 @@ app.add_middleware(
 
 @app.middleware("http")
 async def execution_trace_logging_middleware(request: Request, call_next):
-    """
-    Custom Trace Logging Middleware.
-    Outputs standard server console execution traces matching Slide 39 format:
-      [HTTP GET /api/v1/orders/102] -> 200 OK | Payload + HATEOAS _links returned.
-      [HTTP POST /api/v1/orders/102/pay] -> JWT Validated | State Updated to PAID.
-      [HTTP DELETE /api/v1/orders/102] -> 409 Conflict | Cannot delete paid order.
-    """
+    """HTTP Request Trace Middleware."""
     start_time = time.time()
     response = await call_next(request)
     process_time = (time.time() - start_time) * 1000
@@ -104,7 +98,7 @@ app.include_router(orders_router.router, prefix=API_PREFIX)
 
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
-    """Map Pydantic request validation errors to 400 Bad Request per lab rubric."""
+    """Map Pydantic validation errors to 400 Bad Request."""
     return JSONResponse(
         status_code=400,
         content={"detail": exc.errors()},

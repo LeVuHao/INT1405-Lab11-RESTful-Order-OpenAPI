@@ -120,7 +120,7 @@ def run_all_tests():
     assert d_del["detail"] == "Cannot delete paid order."
 
     print("=" * 80)
-    print(">>> [PASS] SLIDE 39 SAMPLE TRACE VERIFIED WITH 100% ACCURACY!")
+    print(">>> [PASS] SLIDE 39 TRACE CHECK PASSED")
     print("=" * 80)
 
     # --------------------------------------------------------------------------
@@ -172,7 +172,7 @@ def run_all_tests():
     print(f"    [PASS] Invalid state transition rejected with 400 Bad Request.")
 
     print("\n" + "=" * 80)
-    print("  ALL VERIFICATION TESTS COMPLETED SUCCESSFULLY (100% PASS RATE)!")
+    print("  ALL VERIFICATION TESTS PASSED")
     print("=" * 80)
 
 
