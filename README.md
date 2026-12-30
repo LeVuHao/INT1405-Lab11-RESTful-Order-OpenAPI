@@ -60,5 +60,21 @@ python export_openapi.py
 ### 5. Ảnh chụp màn hình kết quả chạy chương trình
 ![Kết quả chạy chương trình Lab 11](screenshots/demo_output.png)
 
-- Log đầy đủ của lần chạy kiểm thử gần nhất được lưu tại: [`output/run_output.txt`](output/run_output.txt)
-- Báo cáo chi tiết định dạng Word đính kèm tại: [`docs/Bao_Cao_Lab11_Web_Services_RESTful_API.docx`](docs/Bao_Cao_Lab11_Web_Services_RESTful_API.docx)
+### 6. Báo cáo thiết kế, Phân tích kỹ thuật & Kết quả kiểm thử
+#### 6.1. Thiết kế tài nguyên RESTful, HATEOAS & Xác thực JWT
+- **Tài nguyên & HTTP Semantics:** `/api/v1/auth/login`, `/api/v1/auth/me`, `/api/v1/orders`, `/api/v1/orders/{id}` và các hành động chuyển trạng thái `/pay`, `/cancel`, `/ship`. Áp dụng `RLock` cho kho lưu trữ bộ nhớ, trả `Location` header khi `201 Created`, `400 Bad Request` cho dữ liệu/chuyển trạng thái không hợp lệ và `409 Conflict` khi cố xóa hoặc sửa đơn đã `PAID`/`SHIPPED`.
+- **HATEOAS `_links`:** Tự động nhúng danh sách thao tác hợp lệ theo trạng thái hiện tại (`CREATED -> pay, cancel, update, delete`; `PAID -> ship, cancel`; `CANCELLED -> delete`).
+- **OpenAPI 3.0.3 chuẩn thực (`openapi.yaml`):** Hàm `custom_openapi()` chuẩn hóa các trường `nullable: true` và `exclusiveMinimum: true` tương thích hoàn toàn đặc tả OpenAPI `3.0.3` cùng cấu hình `BearerAuth`.
+
+#### 6.2. Bảng kiểm chứng HTTP Trace (`test_demo.py` qua `FastAPI TestClient`)
+| Endpoint & Method | Trường hợp kiểm tra | Mã phản hồi |
+| :--- | :--- | :---: |
+| `GET /api/v1/orders/102` | Thiếu Bearer JWT Token | `401 Unauthorized` |
+| `POST /api/v1/auth/login` | Đăng nhập hợp lệ cấp JWT Token | `200 OK` |
+| `GET /api/v1/orders/102` | Lấy đơn `CREATED` + `_links` (`pay`, `cancel`...) | `200 OK` |
+| `POST /api/v1/orders/102/pay` | Thanh toán chuyển sang `PAID` | `200 OK` |
+| `DELETE /api/v1/orders/102` | Chặn xóa đơn hàng đã thanh toán | `409 Conflict` |
+| `POST/PUT/DELETE` & `404/400` | Tạo đơn (`201`), sửa (`200`), xóa (`200`), không thấy (`404`), chuyển sai (`400`) | `PASS 100%` |
+
+- Log đầy đủ của lần chạy kiểm thử gần nhất: [`output/run_output.txt`](output/run_output.txt)
+- Báo cáo chi tiết định dạng Word đính kèm: [`docs/Bao_Cao_Lab11_Web_Services_RESTful_API.docx`](docs/Bao_Cao_Lab11_Web_Services_RESTful_API.docx)
