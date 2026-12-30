@@ -1,0 +1,41 @@
+================================================================================
+  DISTRIBUTED SYSTEMS - LECTURE 11 LAB VERIFICATION SUITE
+  Title: RESTful Order Management Service & OpenAPI Contract Simulator
+================================================================================
+[*] Live server not running on port 8000. Running via FastAPI ASGI TestClient.
+
+>>> [Test 1] Testing JWT Bearer Authentication Filter...
+[HTTP GET /api/v1/orders/102] -> 401 Unauthorized | Unauthorized | Missing or Invalid JWT Token.
+    [PASS] Missing Bearer Token correctly returned 401 Unauthorized.
+[HTTP POST /api/v1/auth/login] -> 200 OK | Credentials Validated | JWT Bearer Token Issued.
+    [PASS] Login successful! JWT Access Token received.
+
+================================================================================
+>>> [Test 2] REPRODUCING SLIDE 39 SAMPLE CONSOLE EXECUTION TRACE:
+================================================================================
+[HTTP GET /api/v1/orders/102] -> 200 OK | Payload + HATEOAS _links returned.
+[HTTP POST /api/v1/orders/102/pay] -> 200 OK | JWT Validated | State Updated to PAID.
+[HTTP DELETE /api/v1/orders/102] -> 409 Conflict | Cannot delete paid order.
+================================================================================
+>>> [PASS] SLIDE 39 SAMPLE TRACE VERIFIED WITH 100% ACCURACY!
+================================================================================
+
+>>> [Test 3] Testing Resource Creation (201 Created) & Updates...
+[HTTP POST /api/v1/orders] -> 201 Created | Payload Validated | Order Created + HATEOAS _links.
+    [PASS] POST /api/v1/orders -> 201 Created (ID: 103, Total: $380.0)
+[HTTP PUT /api/v1/orders/103] -> 200 OK
+    [PASS] PUT /api/v1/orders/103 -> 200 OK (Updated Customer Name)
+[HTTP DELETE /api/v1/orders/103] -> 200 OK | Order deleted successfully.
+    [PASS] DELETE /api/v1/orders/103 -> 200 OK (Unpaid order deleted successfully)
+[HTTP GET /api/v1/orders/88888] -> 404 Not Found | Resource not found in repository.
+    [PASS] GET /api/v1/orders/88888 -> 404 Not Found confirmed.
+
+>>> [Test 4] Testing Full HATEOAS State Machine (Ship & Cancel)...
+[HTTP POST /api/v1/orders/101/ship] -> 200 OK | JWT Validated | State Updated to SHIPPED.
+    [PASS] POST /api/v1/orders/101/ship -> 200 OK (State transitioned to SHIPPED)
+[HTTP POST /api/v1/orders/101/pay] -> 400 Bad Request | Bad Request | Invalid state transition or data.
+    [PASS] Invalid state transition rejected with 400 Bad Request.
+
+================================================================================
+  ALL VERIFICATION TESTS COMPLETED SUCCESSFULLY (100% PASS RATE)!
+================================================================================

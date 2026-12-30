@@ -1,0 +1,550 @@
+openapi: 3.0.3
+info:
+  title: RESTful Order Management Service & OpenAPI Contract Simulator
+  description: 'Distributed Systems - Lecture 11 Lab Assignment:
+
+    Richardson Level 2+ / Level 3 (HATEOAS) RESTful Order Service with JWT Authentication
+    and OpenAPI 3.0 Contract Specification.'
+  version: 1.0.0
+paths:
+  /api/v1/auth/login:
+    post:
+      tags:
+      - Authentication
+      summary: Obtain JWT Bearer Token
+      description: Authenticate with username and password to receive a signed JWT
+        Bearer Token.
+      operationId: login_api_v1_auth_login_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      responses:
+        '200':
+          description: Authentication successful, JWT token returned.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '401':
+          description: Invalid credentials supplied.
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/auth/me:
+    get:
+      tags:
+      - Authentication
+      summary: Get current user profile
+      description: Verify token and return current authenticated user claims.
+      operationId: get_profile_api_v1_auth_me_get
+      responses:
+        '200':
+          description: Authenticated user claims returned.
+          content:
+            application/json:
+              schema: {}
+        '401':
+          description: Unauthorized - Missing or invalid Bearer token.
+      security:
+      - BearerAuth: []
+  /api/v1/orders:
+    get:
+      tags:
+      - Orders
+      summary: List all orders
+      description: Retrieve all orders in the system with their respective HATEOAS
+        hypermedia links.
+      operationId: list_orders_api_v1_orders_get
+      responses:
+        '200':
+          description: List of orders retrieved successfully.
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/OrderResponse'
+                type: array
+                title: Response List Orders Api V1 Orders Get
+        '401':
+          description: Unauthorized - Missing or invalid Bearer token.
+      security:
+      - BearerAuth: []
+    post:
+      tags:
+      - Orders
+      summary: Create a new order
+      description: Place a new order in CREATED state. Returns representation with
+        HATEOAS navigation links.
+      operationId: create_order_api_v1_orders_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderCreate'
+        required: true
+      responses:
+        '201':
+          description: Order successfully created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponse'
+        '400':
+          description: Bad request - Invalid order items or customer details.
+        '401':
+          description: Unauthorized - Bearer token missing.
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - BearerAuth: []
+  /api/v1/orders/{order_id}:
+    get:
+      tags:
+      - Orders
+      summary: Get order details
+      description: Retrieve a single order representation by its unique identifier
+        including valid HATEOAS transitions.
+      operationId: get_order_api_v1_orders__order_id__get
+      security:
+      - BearerAuth: []
+      parameters:
+      - name: order_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Order Id
+      responses:
+        '200':
+          description: Order found and returned with HATEOAS links.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponse'
+        '401':
+          description: Unauthorized.
+        '404':
+          description: Order not found.
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    put:
+      tags:
+      - Orders
+      summary: Update order information
+      description: Update customer name or line items. Only permissible when order
+        is in CREATED state.
+      operationId: update_order_api_v1_orders__order_id__put
+      security:
+      - BearerAuth: []
+      parameters:
+      - name: order_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Order Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderUpdate'
+      responses:
+        '200':
+          description: Order updated successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponse'
+        '400':
+          description: Invalid update data.
+        '401':
+          description: Unauthorized.
+        '404':
+          description: Order not found.
+        '409':
+          description: Conflict - Cannot modify order after payment or shipment.
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - Orders
+      summary: Delete an order
+      description: Delete an unpaid order. If order is already PAID or SHIPPED, returns
+        409 Conflict according to business invariants.
+      operationId: delete_order_api_v1_orders__order_id__delete
+      security:
+      - BearerAuth: []
+      parameters:
+      - name: order_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Order Id
+      responses:
+        '200':
+          description: Order deleted successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardResponse'
+        '401':
+          description: Unauthorized.
+        '404':
+          description: Order not found.
+        '409':
+          description: Conflict - Cannot delete paid or shipped order.
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/orders/{order_id}/pay:
+    post:
+      tags:
+      - Orders
+      summary: Pay for an order
+      description: Transitions order state from CREATED to PAID upon successful payment
+        simulation.
+      operationId: pay_order_api_v1_orders__order_id__pay_post
+      security:
+      - BearerAuth: []
+      parameters:
+      - name: order_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Order Id
+      responses:
+        '200':
+          description: Payment accepted, state updated to PAID.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponse'
+        '400':
+          description: Invalid state transition (already paid or cancelled).
+        '401':
+          description: Unauthorized.
+        '404':
+          description: Order not found.
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/orders/{order_id}/ship:
+    post:
+      tags:
+      - Orders
+      summary: Ship an order
+      description: Transitions order state from PAID to SHIPPED.
+      operationId: ship_order_api_v1_orders__order_id__ship_post
+      security:
+      - BearerAuth: []
+      parameters:
+      - name: order_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Order Id
+      responses:
+        '200':
+          description: Order dispatched and state updated to SHIPPED.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponse'
+        '400':
+          description: Cannot ship an unpaid or cancelled order.
+        '401':
+          description: Unauthorized.
+        '404':
+          description: Order not found.
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/orders/{order_id}/cancel:
+    post:
+      tags:
+      - Orders
+      summary: Cancel an order
+      description: Cancels an order if it has not yet been shipped.
+      operationId: cancel_order_api_v1_orders__order_id__cancel_post
+      security:
+      - BearerAuth: []
+      parameters:
+      - name: order_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Order Id
+      responses:
+        '200':
+          description: Order state updated to CANCELLED.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponse'
+        '400':
+          description: Cannot cancel shipped order.
+        '401':
+          description: Unauthorized.
+        '404':
+          description: Order not found.
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+components:
+  schemas:
+    HATEOASLink:
+      properties:
+        href:
+          type: string
+          title: Href
+          example: /api/v1/orders/102
+        method:
+          type: string
+          title: Method
+          example: GET
+        title:
+          type: string
+          nullable: true
+          title: Title
+          example: Get order details
+      type: object
+      required:
+      - href
+      - method
+      title: HATEOASLink
+      description: Hypermedia navigation link according to HATEOAS.
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    LoginRequest:
+      properties:
+        username:
+          type: string
+          title: Username
+          example: admin
+        password:
+          type: string
+          title: Password
+          example: password123
+      type: object
+      required:
+      - username
+      - password
+      title: LoginRequest
+      description: User credentials for authentication.
+    OrderCreate:
+      properties:
+        customer_name:
+          type: string
+          title: Customer Name
+          example: John Doe
+        items:
+          items:
+            $ref: '#/components/schemas/OrderItem'
+          type: array
+          minItems: 1
+          title: Items
+      type: object
+      required:
+      - customer_name
+      - items
+      title: OrderCreate
+      description: Payload to create a new order.
+    OrderItem:
+      properties:
+        name:
+          type: string
+          title: Name
+          example: Mechanical Keyboard
+        quantity:
+          type: integer
+          minimum: 0.0
+          exclusiveMinimum: true
+          title: Quantity
+          example: 1
+        price:
+          type: number
+          minimum: 0.0
+          exclusiveMinimum: true
+          title: Price
+          example: 120.0
+      type: object
+      required:
+      - name
+      - quantity
+      - price
+      title: OrderItem
+      description: Item within an order.
+    OrderResponse:
+      properties:
+        id:
+          type: integer
+          title: Id
+          example: 102
+        customer_name:
+          type: string
+          title: Customer Name
+          example: John Doe
+        items:
+          items:
+            $ref: '#/components/schemas/OrderItem'
+          type: array
+          title: Items
+        total_amount:
+          type: number
+          title: Total Amount
+          example: 120.0
+        status:
+          allOf:
+          - $ref: '#/components/schemas/OrderStatus'
+          example: CREATED
+        created_at:
+          type: string
+          title: Created At
+          example: '2026-11-17T08:30:00Z'
+        _links:
+          additionalProperties:
+            $ref: '#/components/schemas/HATEOASLink'
+          type: object
+          title: ' Links'
+      type: object
+      required:
+      - id
+      - customer_name
+      - items
+      - total_amount
+      - status
+      - created_at
+      - _links
+      title: OrderResponse
+      description: Order representation including HATEOAS _links.
+    OrderStatus:
+      type: string
+      enum:
+      - CREATED
+      - PAID
+      - SHIPPED
+      - CANCELLED
+      title: OrderStatus
+      description: Lifecycle states of an Order.
+    OrderUpdate:
+      properties:
+        customer_name:
+          type: string
+          nullable: true
+          title: Customer Name
+          example: John Doe Updated
+        items:
+          items:
+            $ref: '#/components/schemas/OrderItem'
+          type: array
+          minItems: 1
+          nullable: true
+          title: Items
+      type: object
+      title: OrderUpdate
+      description: Payload to update an existing order (only allowed in CREATED state).
+    StandardResponse:
+      properties:
+        message:
+          type: string
+          title: Message
+        order_id:
+          type: integer
+          nullable: true
+          title: Order Id
+        status:
+          type: string
+          nullable: true
+          title: Status
+      type: object
+      required:
+      - message
+      title: StandardResponse
+      description: Generic message response.
+    TokenResponse:
+      properties:
+        access_token:
+          type: string
+          title: Access Token
+        token_type:
+          type: string
+          title: Token Type
+          default: Bearer
+        username:
+          type: string
+          title: Username
+      type: object
+      required:
+      - access_token
+      - username
+      title: TokenResponse
+      description: JWT Token response.
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Enter JWT Bearer token obtained from POST /api/v1/auth/login
